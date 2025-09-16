@@ -1,21 +1,12 @@
-
-
-import functools
-import logging
-
-import inspect
-import logging.handlers
-from typing import Any, Callable, TypeVar, Union
-
-import random
-
 import datetime
+import functools
+import inspect
+import logging
+import logging.handlers
 import os
-
+import random
 import time
-
-
-
+from typing import Union
 
 # !!!!!!!!!!!!! Please read the Main info !!!!!!!!!!!!!
 
@@ -397,7 +388,6 @@ Replace: $1log_locals(passed_logger=MY_LOGGER)\n$1return
 """
 
 
-
 # Expanded main info (after you have used the code a bit, I suggest you read this):
 """
 
@@ -541,9 +531,6 @@ This is a general python magic method, which gives a comprehensive string repres
 (unlike __str__, which is meant to be more user friendly).
 
 """
-
-
-
 
 
 # Advice on use (Maybe a bit stupid - read only after you have used the code a bit):
@@ -765,8 +752,6 @@ this becomes a huge pain.
 """
 
 
-
-
 # Old advice:
 
 # Use as a submodule - makes a ton of managements problems. Just don't.
@@ -873,8 +858,6 @@ It won't work, but then you can just arrow-up, and add the number and tab.
 """
 
 
-
-
 # Additional info on what the system can do (Probably don't need to read this):
 """
 
@@ -950,30 +933,6 @@ However, log_manual doesn't have this parameter option - we want to keep the par
 """
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # Previous explanations with minimal usefulness:
 
 """
@@ -1034,9 +993,6 @@ Useful in some cases:
 """
 
 
-
-
-
 # Previous explanations with minimal usefulness:
 
 
@@ -1056,7 +1012,7 @@ $k means the k-th capture group.
 A capture group is whatever is in parentheses ()
 $0 refers to the entire matched string.
 
-In the find part, we can use \k to refer to the k-th capture group,
+In the find part, we can use \\k to refer to the k-th capture group,
  meaning that group repeating exactly.     
 
 And there is a bunch more tricks. Ask ChatGPT.)
@@ -1091,31 +1047,29 @@ Do not forget to .close() the file handler after you are done with it.
 """
 
 
-
-
-
-
 DEFAULT_LOGGER = logging.getLogger(__name__)
 DEFAULT_LOGGER.setLevel(logging.DEBUG)
 
 
-LOG_TYPE = "py" # or react. Based on which visualizer you want to use after. 
+LOG_TYPE = "py"  # or react. Based on which visualizer you want to use after.
 
 if LOG_TYPE == "py":
     START_STR = "\n"
     JOIN_STR = ",\n"
+
     def log_type_delim(string):
         delim = '"""'
         return f"{delim}{string}{delim}"
 elif LOG_TYPE == "react":
     START_STR = " \n "
     JOIN_STR = ", \n"
+
     def log_type_delim(string):
         return string
 else:
     raise ValueError(f"Unknown LOG_TYPE: {LOG_TYPE}. Must be 'react' or 'py'.")
 
-LOG_TIME_AUTOLOG = True # Here it makes the most sense. 
+LOG_TIME_AUTOLOG = True  # Here it makes the most sense.
 # The duration information tells us the most in autolog.
 # Also, autologs don't have line information, important value information, ... So in autolog it's okay to clutter with time.
 
@@ -1124,23 +1078,20 @@ CURR_TIME_FUNC = time.perf_counter
 LAST_LOG_TIME = CURR_TIME_FUNC()
 
 
-
-
-
-
-
-
 # More functions can happen if SIGINT is received in Python. So we aren't overriding anything.
 import signal
 import sys
+
 
 def sigint_handler(signum, frame):
     print("Received SIGINT. Closing logger...")
     logging.shutdown()
     sys.exit(0)
 
+
 signal.signal(signal.SIGINT, sigint_handler)
 # It performs an orderly shutdown of the logging system by flushing and closing all handlers, not loggers per se.
+
 
 class FileAndStreamHandlers:
     def __init__(self, handlers_list=[]):
@@ -1154,11 +1105,8 @@ class FileAndStreamHandlers:
             handler.close()
 
 
-
-
-
-
 # because RotatingFileHandler doesn't work for some rason, we make our own variant
+
 
 class CustomFileHandler(logging.FileHandler):
     def __init__(self, filename, maxBytes, backupCount=1, *args, **kwargs):
@@ -1185,7 +1133,6 @@ class CustomFileHandler(logging.FileHandler):
 
     def doRollover(self):
         self.stream.close()
-        
 
         # the appropriate backup numbers are: [1, 2,..., self.backupCount]
         # delete the backup-overflowing file, it if exists:
@@ -1199,8 +1146,6 @@ class CustomFileHandler(logging.FileHandler):
             dfn = f"{self.baseFilename}.{i + 1}"
             if os.path.exists(sfn):
                 os.rename(sfn, dfn)
-        
-        
 
         # If this was the first file, we want it to be a special backup, so that we never lose it.
         # And if this is the first file, the above for loop didn't do anything anyway.
@@ -1212,15 +1157,9 @@ class CustomFileHandler(logging.FileHandler):
             # Rename the base file to .1
             dfn = self.baseFilename + ".1"
             os.rename(self.baseFilename, dfn)
-        
+
         # Reopen the base file
         self.stream = self._open()
-
-
-
-
-
-
 
 
 MAX_CHARS_IN_ONE_VAR = int(1e5)
@@ -1228,11 +1167,17 @@ MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024
 BACKUP_NUM = 1
 VAR_BLACKLIST = []
 
-def limitations_setup(max_chars_in_one_var=MAX_CHARS_IN_ONE_VAR, max_file_size_bytes=MAX_FILE_SIZE_BYTES, backup_num=BACKUP_NUM, always_have_first_backup=True, var_blacklist=VAR_BLACKLIST):
-    
+
+def limitations_setup(
+    max_chars_in_one_var=MAX_CHARS_IN_ONE_VAR,
+    max_file_size_bytes=MAX_FILE_SIZE_BYTES,
+    backup_num=BACKUP_NUM,
+    always_have_first_backup=True,
+    var_blacklist=VAR_BLACKLIST,
+):
     # max_chars_in_one_var is the maximum number of characters of logging one variable that will be logged.
     # There are some repr()s that are very long and pointless and keep repeting (like the printout of model architecture in pytorch)
-  
+
     # max_file_size_bytes is 20 Mb by default. Because with huge files, the log viewer can't open them anyway.
 
     # backup_num is the number of old log files to keep before deleting the oldest one.
@@ -1248,7 +1193,6 @@ def limitations_setup(max_chars_in_one_var=MAX_CHARS_IN_ONE_VAR, max_file_size_b
 
     if not always_have_first_backup:
         raise NotImplementedError("This is not implemented yet.")
-    
 
     MAX_CHARS_IN_ONE_VAR = int(max_chars_in_one_var)
     MAX_FILE_SIZE_BYTES = max_file_size_bytes
@@ -1256,11 +1200,8 @@ def limitations_setup(max_chars_in_one_var=MAX_CHARS_IN_ONE_VAR, max_file_size_b
     VAR_BLACKLIST = var_blacklist
 
 
-
-
-
-
 from pathlib import Path
+
 
 def get_fresh_log_name(path_to_parent_folder, name):
     """
@@ -1275,13 +1216,11 @@ def get_fresh_log_name(path_to_parent_folder, name):
     We check that the full prefix is unique in the folder.
     This ensures an alphabetical ordering of the files, so that the latest file is always the top one in the folder.
     """
-    
 
-    prefix = "" # will be k*"#" if overflow
-    counter=999
+    prefix = ""  # will be k*"#" if overflow
+    counter = 999
     folder_path = Path(path_to_parent_folder)
-    
-    
+
     mark = f"_{prefix}{counter}"
     full_prefix = f"{name}{mark}"
     file_path = folder_path / f"{full_prefix}"
@@ -1291,16 +1230,14 @@ def get_fresh_log_name(path_to_parent_folder, name):
         mark = f"_{prefix}{counter}"
         full_prefix = f"{name}{mark}"
         file_path = folder_path / f"{full_prefix}"
-        
+
         if counter <= 100:
             prefix += "#"
             counter = 999
 
-    # os.makedirs(file_path, exist_ok=True) # not appropriate here, because a dir like:   
+    # os.makedirs(file_path, exist_ok=True) # not appropriate here, because a dir like:
     # /logs/log_999/ gets created, and this is wrong
     return Path(file_path)
-
-
 
 
 # A global variable is shared across all files that import it.
@@ -1309,8 +1246,8 @@ def get_fresh_log_name(path_to_parent_folder, name):
 # If so, change the if condition to >= k.)
 NUM_OF_FILE_HANDLER_SETUP_USES = 0
 
+
 def file_handler_setup(logger, add_stdout_stream: bool = False, print_log_file_name: bool = True):
-    
     global NUM_OF_FILE_HANDLER_SETUP_USES
     if NUM_OF_FILE_HANDLER_SETUP_USES >= 1:
         return None
@@ -1323,7 +1260,7 @@ def file_handler_setup(logger, add_stdout_stream: bool = False, print_log_file_n
     # Create a file handler
     current_time = datetime.datetime.now()
     log_path = str(get_fresh_log_name(logs_folder, "log").name)
-    log_file_name = log_path + f"""_{current_time.strftime('%H-%M-%S_#_%d_%m-%Y')}.py"""
+    log_file_name = log_path + f"""_{current_time.strftime("%H-%M-%S_#_%d_%m-%Y")}.py"""
 
     # Great idea, but there are some errors. Probably because more processes are trying to write to the same file. But I have no idea and will not try further.
     # handlers = py_log_always_on.file_handler_setup(MY_LOGGER, python_logger_path, rotation_megabytes=1024)
@@ -1342,25 +1279,25 @@ def file_handler_setup(logger, add_stdout_stream: bool = False, print_log_file_n
     # else:
     #     raise ValueError("rotation_megabytes must be >= 0.")
 
-
-    file_handler = CustomFileHandler(os.path.join(logs_folder, log_file_name), maxBytes=MAX_FILE_SIZE_BYTES, backupCount=BACKUP_NUM)
+    file_handler = CustomFileHandler(
+        os.path.join(logs_folder, log_file_name), maxBytes=MAX_FILE_SIZE_BYTES, backupCount=BACKUP_NUM
+    )
     file_handler.setLevel(logging.DEBUG)
-    
+
     # This is nice to have, so you can easily find the log file that corresponds to some out.txt that isn't the latest one.
     if print_log_file_name:
         print(f"""Log file name: {log_file_name}.
             Add print_log_file_name=False to file_handler_setup() to disable this printout.""")
 
-    
     # Enables easier use of log_server.py
     with open(os.path.join(logs_folder, "latest_log_name.txt"), "w") as f:
         f.write(log_file_name)
 
     # Create a formatter and set it for the file handler
     if LOG_TYPE == "py":
-        formatter = logging.Formatter('# @log %(asctime)s - %(name)s - %(levelname)s - %(message)s')
+        formatter = logging.Formatter("# @log %(asctime)s - %(name)s - %(levelname)s - %(message)s")
     elif LOG_TYPE == "react":
-        formatter = logging.Formatter('@log %(asctime)s - %(name)s - %(levelname)s - %(message)s')
+        formatter = logging.Formatter("@log %(asctime)s - %(name)s - %(levelname)s - %(message)s")
     else:
         raise ValueError(f"Unknown LOG_TYPE: {LOG_TYPE}. Must be 'react' or 'py'.")
     file_handler.setFormatter(formatter)
@@ -1374,36 +1311,28 @@ def file_handler_setup(logger, add_stdout_stream: bool = False, print_log_file_n
         stream_handler.setLevel(logging.DEBUG)  # You can set a different level for stdout
         stream_handler.setFormatter(formatter)
         logger.addHandler(stream_handler)
-    
+
     return FileAndStreamHandlers([file_handler, stream_handler])
-
-
-
-
-
-
-
-
 
 
 def mark_list_of_strings(list_of_strings):
     global LOG_TYPE
     if LOG_TYPE == "py":
-        start_marker = "r\"\"\""
-        end_marker = "\"\"\""
+        start_marker = 'r"""'
+        end_marker = '"""'
     elif LOG_TYPE == "react":
-        start_marker="[START_VAR]"
-        end_marker="[END_VAR]"
+        start_marker = "[START_VAR]"
+        end_marker = "[END_VAR]"
     else:
         raise ValueError(f"Unknown LOG_TYPE: {LOG_TYPE}. Must be 'react' or 'py'.")
-    
+
     return mark_list_of_strings_basic(list_of_strings, start_marker, end_marker)
 
 
 def mark_list_of_strings_basic(list_of_strings, start_marker, end_marker=None):
     if end_marker is None:
         end_marker = start_marker
-    
+
     marked_list = []
     for s in list_of_strings:
         curr_s = s[:MAX_CHARS_IN_ONE_VAR]
@@ -1423,7 +1352,7 @@ def get_frame_up_the_stack(num_back):
     frame = inspect.currentframe()
     for _ in range(num_back):
         frame = frame.f_back
-    
+
     return frame
 
 
@@ -1436,7 +1365,6 @@ def get_func_frame_info_dict(frame):
     "local_vars" : dict of local variables
     """
 
-    
     # Get local variables from the frame
     local_vars = frame.f_locals
 
@@ -1450,21 +1378,17 @@ def get_func_frame_info_dict(frame):
         "filename": filename,
         "line_number": line_number,
         "function_name": function_name,
-        "local_vars": local_vars
+        "local_vars": local_vars,
     }
-    
-    
+
     return returning_dict
 
 
-
 def _get_unique_and_hist_string(arr, num_bins=10):
-
     try:
         import numpy as np
 
         if isinstance(arr, np.ndarray):
-
             unique, counts = np.unique(arr, return_counts=True)
             num_unique = len(unique)
 
@@ -1476,32 +1400,27 @@ def _get_unique_and_hist_string(arr, num_bins=10):
             min_val = np.min(unique)
             max_val = np.max(unique)
 
-
             # Count the number of elements equal to min and max
             min_count = counts[unique_list.index(min_val)]
             max_count = counts[unique_list.index(max_val)]
 
             logging_string += f"Min: {min_val} count: ({min_count}), Max: {max_val} count: ({max_count}). "
 
-
-
             # In the case where there are less unique values than num_bins, we just log the counts of each unique value.
             if num_unique <= num_bins:
                 num_of_all = np.sum(counts)
                 percents = counts / num_of_all * 100
 
-                logging_string += f"Unique_counts: \n"
+                logging_string += "Unique_counts: \n"
                 counts_list = counts.tolist()
                 percents_list = percents.tolist()
                 for u, c, p in zip(unique, counts_list, percents_list):
                     logging_string += f"{u}: {c} ({p:.2f}%)\n"
 
                 return logging_string
-            
-            
 
             # Define the bin edges excluding min and maxbins
-            bin_edges = np.linspace(min_val, max_val, num_bins+1)
+            bin_edges = np.linspace(min_val, max_val, num_bins + 1)
 
             # Compute the histogram
             hist, _ = np.histogram(arr, bins=bin_edges)
@@ -1510,22 +1429,20 @@ def _get_unique_and_hist_string(arr, num_bins=10):
             hist_list = hist.tolist()
             percent_hist_list = percent_hist.tolist()
 
-            ranges = [f"{bin_edges[i]}-{bin_edges[i+1]}" for i in range(num_bins)]
-            logging_string += f"Hist (includes min and max vals):\n (percentage, count : range)\n"
+            ranges = [f"{bin_edges[i]}-{bin_edges[i + 1]}" for i in range(num_bins)]
+            logging_string += "Hist (includes min and max vals):\n (percentage, count : range)\n"
             for r, h, p in zip(ranges, hist_list, percent_hist_list):
                 logging_string += f"{p:.2f}%, {h} : {r}\n"
-            
+
             return logging_string
-    except Exception as e:
+    except Exception:
         # raise e
         pass
 
     try:
-    
         import torch
+
         if isinstance(arr, torch.Tensor):
-
-
             # Get unique values and their counts
             unique, counts = torch.unique(arr, return_counts=True)
             num_unique = len(unique)
@@ -1543,22 +1460,18 @@ def _get_unique_and_hist_string(arr, num_bins=10):
 
             logging_string += f"Min: {min_val} count: ({min_count}), Max: {max_val} count: ({max_count}). "
 
-
-
             # In the case where there are less unique values than num_bins, we just log the counts of each unique value.
             if num_unique <= num_bins:
                 num_of_all = torch.sum(counts).item()
                 percents = counts / num_of_all * 100
 
-                logging_string += f"Unique_counts: \n"
+                logging_string += "Unique_counts: \n"
                 counts_list = counts.tolist()
                 percents_list = percents.tolist()
                 for u, c, p in zip(unique, counts_list, percents_list):
                     logging_string += f"{u}: {c} ({p:.2f}%)\n"
 
                 return logging_string
-            
-
 
             # Define the bin edges excluding min and max
             bin_edges = torch.linspace(min_val, max_val, steps=num_bins + 1)
@@ -1566,30 +1479,27 @@ def _get_unique_and_hist_string(arr, num_bins=10):
             # Compute the histogram
             hist, _ = torch.histogram(arr, bins=bin_edges)
             percent_hist = hist / torch.sum(hist) * 100
-            
+
             hist_list = hist.tolist()
             percent_hist_list = percent_hist.tolist()
 
-            ranges = [f"{bin_edges[i].item()}-{bin_edges[i+1].item()}" for i in range(num_bins)]
-            logging_string += f"Hist (includes min and max vals):\n (percentage, count : range)\n"
+            ranges = [f"{bin_edges[i].item()}-{bin_edges[i + 1].item()}" for i in range(num_bins)]
+            logging_string += "Hist (includes min and max vals):\n (percentage, count : range)\n"
             for r, h, p in zip(ranges, hist_list, percent_hist_list):
                 logging_string += f"{p:.2f}%, {h} : {r}\n"
-            
+
             return logging_string
-    except Exception as e:
+    except Exception:
         # raise e
         pass
-    
+
     # In case nothing was returned
     return None
 
-    
 
-
-
-
-def _get_list_of_reprs_from_dict_like_kwargs(kwargs_like_dict, check_attributes=True, attr_sets=["size"], added_attribute_names=[], func_name=None):
-    
+def _get_list_of_reprs_from_dict_like_kwargs(
+    kwargs_like_dict, check_attributes=True, attr_sets=["size"], added_attribute_names=[], func_name=None
+):
     # attr_sets is a list of strings that can be: "size", "math", "hist". Other strs are ignored.
     # "size" are O(1) operations, so they are the default.
     # "math" and "hist" are O(n) operations.
@@ -1606,27 +1516,21 @@ def _get_list_of_reprs_from_dict_like_kwargs(kwargs_like_dict, check_attributes=
     local_vars_strs = []
 
     for k, v in kwargs_like_dict.items():
-
-
-
         curr_str = f"{k} ({type(v)}) "
-        
+
         if k in VAR_BLACKLIST:
             curr_str += "= (var is log-blacklisted)"
             local_vars_strs.append(curr_str)
             continue
 
-
         if check_attributes:
-
-
             for attr_name in check_attrs:
                 try:
                     curr_attr = getattr(v, attr_name, "No such attribute.")
 
                     if curr_attr == "No such attribute.":
                         continue
-                    
+
                     # With getattr you get the method or attribute of the object with that name.
                     # If the object has both a method and an attribute with the same name,
                     # the method is returned. There is a workaround with example_obj.__dict__['shape']
@@ -1641,15 +1545,11 @@ def _get_list_of_reprs_from_dict_like_kwargs(kwargs_like_dict, check_attributes=
                 except Exception as e:
                     curr_str += f"(logger error in trying to get {attr_name}. Error: {e}) "
 
-
             # This functionality is not as simple as regular getattr checking, so we do it separately.
             if "hist" in attr_sets:
                 hist_str = _get_unique_and_hist_string(v)
                 if hist_str is not None:
                     curr_str += hist_str
-
-
-
 
         try:
             # Preventing infinite recursion in the case where the object has log_for_class decorator,
@@ -1658,28 +1558,27 @@ def _get_list_of_reprs_from_dict_like_kwargs(kwargs_like_dict, check_attributes=
             # And so when we call {v!r}, where the v is self (repr has self as a param),
             # it calls the __repr__ method, which calls autolog, which calls the __repr__ method, ...
             detect_recursion = func_name == "__repr__" and k == "self"
-            
+
             if not detect_recursion:
                 curr_str += f"= {v!r}"
         except:
-            curr_str += f"= (logger error in trying to get the representation of the object.)"
+            curr_str += "= (logger error in trying to get the representation of the object.)"
 
-        
         local_vars_strs.append(curr_str)
-    
-    return local_vars_strs
 
+    return local_vars_strs
 
 
 def info_dict_to_id_str(frame_info_dict):
     filename = frame_info_dict["filename"]
     line_number = frame_info_dict["line_number"]
     function_name = frame_info_dict["function_name"]
-    return f"{function_name}___line_{line_number}___file_{filename.replace('.','_')}"
+    return f"{function_name}___line_{line_number}___file_{filename.replace('.', '_')}"
+
 
 def format_log(log_str, frame_info_dict=None):
     """
-    We overload frame_info_dict to be a string, 
+    We overload frame_info_dict to be a string,
     so that we can use it as the function name where we dont already have the frame_info_dict.
     """
     global LOG_TYPE
@@ -1696,16 +1595,16 @@ def format_log(log_str, frame_info_dict=None):
             id_str = info_dict_to_id_str(frame_info_dict)
             formatted_lines.insert(0, f"\ndef {id_str}():")
         return "\n".join(formatted_lines)
-    else:
-        return log_str
+    return log_str
 
-def info_dict_to_string(info_dict, have_local_vars=True, check_attributes=True, attr_sets=["size"], added_attribute_names=[]):
 
+def info_dict_to_string(
+    info_dict, have_local_vars=True, check_attributes=True, attr_sets=["size"], added_attribute_names=[]
+):
     filename = info_dict["filename"]
     line_number = info_dict["line_number"]
     function_name = info_dict["function_name"]
     local_vars = info_dict["local_vars"]
-    
 
     if LOG_TYPE == "py":
         logging_string = f"""'Filename: {filename}'
@@ -1719,58 +1618,61 @@ def info_dict_to_string(info_dict, have_local_vars=True, check_attributes=True, 
         raise ValueError(f"Unknown LOG_TYPE: {LOG_TYPE}. Must be 'react' or 'py'.")
 
     if have_local_vars:
-        
         logging_string += log_type_delim(" Local variables: ") + "\n"
 
-        local_vars_strs = _get_list_of_reprs_from_dict_like_kwargs(local_vars, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names)
-        
+        local_vars_strs = _get_list_of_reprs_from_dict_like_kwargs(
+            local_vars,
+            check_attributes=check_attributes,
+            attr_sets=attr_sets,
+            added_attribute_names=added_attribute_names,
+        )
+
         # local_vars_strs = [f"{k}={v!r}" for k, v in local_vars.items()]
 
         marked = mark_list_of_strings(local_vars_strs)
         logging_string += START_STR + JOIN_STR.join(marked)
-        
+
     return logging_string
 
 
-
-
-def log_locals(passed_logger=DEFAULT_LOGGER, list_with_limiting_number=[], check_attributes=True, attr_sets=["size"], added_attribute_names=[]):
+def log_locals(
+    passed_logger=DEFAULT_LOGGER,
+    list_with_limiting_number=[],
+    check_attributes=True,
+    attr_sets=["size"],
+    added_attribute_names=[],
+):
     """
     Log all local variables in the current frame.
-    
+
     :param logger: The logger to use (defaults to DEFAULT_LOGGER)
     """
 
     logging_string = log_type_delim(" @log_locals ") + "\n"
 
-    if len(list_with_limiting_number) == 1: 
+    if len(list_with_limiting_number) == 1:
         if list_with_limiting_number[0] <= 0:
             return
-        else:
-            list_with_limiting_number[0] -= 1
+        list_with_limiting_number[0] -= 1
 
     frame = get_frame_up_the_stack(2)
     frame_info = get_func_frame_info_dict(frame)
-    
-    # Break potential reference cycle 
+
+    # Break potential reference cycle
     del frame
 
-    info_string = info_dict_to_string(frame_info, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names)
-
+    info_string = info_dict_to_string(
+        frame_info, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names
+    )
 
     logging_string += info_string
     passed_logger.debug(format_log(logging_string, frame_info_dict=frame_info))
-
-
-
-
 
 
 def log_stack(passed_logger=DEFAULT_LOGGER, check_attributes=True, attr_sets=["size"], added_attribute_names=[]):
     """
     Log the stack trace.
     """
-
 
     logging_string = log_type_delim(" @log_stack ") + "\n"
 
@@ -1780,26 +1682,27 @@ def log_stack(passed_logger=DEFAULT_LOGGER, check_attributes=True, attr_sets=["s
 
     for ix, frame_info_class in enumerate(stack):
         frame = frame_info_class.frame
-        
+
         frame_info = get_func_frame_info_dict(frame)
-        frame_info_string = info_dict_to_string(frame_info, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names)
-        
-        logging_string += 4*"\n" + 15*"-" + "\n"
+        frame_info_string = info_dict_to_string(
+            frame_info,
+            check_attributes=check_attributes,
+            attr_sets=attr_sets,
+            added_attribute_names=added_attribute_names,
+        )
+
+        logging_string += 4 * "\n" + 15 * "-" + "\n"
         logging_string += f"Frame {ix}\n" + frame_info_string + "\n"
         all_info_dicts.append(frame_info)
-
 
     # Log each local variable
     # all_info_dicts[2] because the first two frames are the log_stack fn and another pylog fn
     passed_logger.debug(format_log(logging_string, frame_info_dict=all_info_dicts[2]))
 
-
     return all_info_dicts
 
 
-
 def log_manual(passed_logger=DEFAULT_LOGGER, *args, **kwargs):
-
     check_attributes = True
     attr_sets = ["size", "math", "hist"]
     added_attribute_names = []
@@ -1811,39 +1714,38 @@ def log_manual(passed_logger=DEFAULT_LOGGER, *args, **kwargs):
     if "added_attribute_names" in kwargs:
         added_attribute_names = kwargs["added_attribute_names"]
 
-
-
     logging_string = log_type_delim(" @log_manual ") + "\n"
-    
 
-    
     frame = get_frame_up_the_stack(2)
     frame_info = get_func_frame_info_dict(frame)
-    
-    # Break potential reference cycle 
+
+    # Break potential reference cycle
     del frame
 
     info_string = info_dict_to_string(frame_info, have_local_vars=False)
     logging_string += info_string
 
-    
     args_dict = {}
     for ix, arg in enumerate(args):
         args_dict[f"arg_{ix}"] = arg
 
-    args_strs = _get_list_of_reprs_from_dict_like_kwargs(args_dict, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names)
-    kwargs_strs = _get_list_of_reprs_from_dict_like_kwargs(kwargs, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names)
+    args_strs = _get_list_of_reprs_from_dict_like_kwargs(
+        args_dict, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names
+    )
+    kwargs_strs = _get_list_of_reprs_from_dict_like_kwargs(
+        kwargs, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names
+    )
 
     all_args = args_strs + kwargs_strs
     marked = mark_list_of_strings(all_args)
-    
+
     logging_string += START_STR + JOIN_STR.join(marked)
-    
+
     passed_logger.debug(format_log(logging_string, frame_info_dict=frame_info))
 
 
-
 IMMUTABLE_2_TIMES = {}
+
 
 def log_time(passed_logger=DEFAULT_LOGGER, immutable_id=""):
     """
@@ -1854,7 +1756,7 @@ def log_time(passed_logger=DEFAULT_LOGGER, immutable_id=""):
 
     global LAST_LOG_TIME
     global IMMUTABLE_2_TIMES
-    
+
     logging_string = log_type_delim(" @log_time ") + "\n"
 
     if immutable_id in IMMUTABLE_2_TIMES:
@@ -1863,30 +1765,23 @@ def log_time(passed_logger=DEFAULT_LOGGER, immutable_id=""):
     else:
         logging_string += f"First log_time call with this '{immutable_id}'. Curr time: {curr_time}\n"
 
-    
     since_last_log = curr_time - LAST_LOG_TIME
     logging_string += f"Time since last log: {since_last_log:.8f} s\n"
 
-
     frame = get_frame_up_the_stack(2)
     frame_info = get_func_frame_info_dict(frame)
-    
-    # Break potential reference cycle 
+
+    # Break potential reference cycle
     del frame
 
     info_string = info_dict_to_string(frame_info, have_local_vars=False)
     logging_string += info_string
-
 
     passed_logger.debug(format_log(logging_string, frame_info_dict=frame_info))
 
     last_time = CURR_TIME_FUNC()
     LAST_LOG_TIME = last_time
     IMMUTABLE_2_TIMES[immutable_id] = last_time
-
-
-
-
 
 
 # Initial ideas:
@@ -1946,9 +1841,6 @@ If no logger is passed, it uses the default logger.
 """
 
 
-
-
-
 class MyLogger:
     def __init__(self):
         logging.basicConfig(level=logging.DEBUG)
@@ -1956,23 +1848,27 @@ class MyLogger:
     def get_logger(self, name=None):
         return logging.getLogger(name)
 
-# Was used before in place of DEFAULT LOGGER 
+
+# Was used before in place of DEFAULT LOGGER
 # def get_default_logger():
 #     return MyLogger().get_logger()
 
 
-
-
-
-def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None, assert_types=True, let_logger_crash_program=True, log_stack_on_exception=False, time_log=True, check_attributes=True, attr_sets=["size"], added_attribute_names=[]):
-
-        
-
+def autolog(
+    _func=None,
+    *,
+    passed_logger: Union[MyLogger, logging.Logger] = None,
+    assert_types=True,
+    let_logger_crash_program=True,
+    log_stack_on_exception=False,
+    time_log=True,
+    check_attributes=True,
+    attr_sets=["size"],
+    added_attribute_names=[],
+):
     def decorator_log(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-
-            
             # First we try to do the first part of loging time,
             # and to set up what logger to use.
             # If we fail here, no logging happens.
@@ -1982,37 +1878,26 @@ def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None
             function_call_id = random.randint(0, int(1e9))
 
             try:
-
-                
-
                 # ----------------- SETTING UP LOGGER -----------------
-                
+
                 logger = DEFAULT_LOGGER
 
                 if passed_logger is None:
-
                     # This tries to see it the logger was passed as an argument.
                     first_args = next(iter(args), None)  # capture first arg to check for `self`
                     logger_params = [  # does kwargs have any logger
-                        x
-                        for x in kwargs.values()
-                        if isinstance(x, logging.Logger) or isinstance(x, MyLogger)
+                        x for x in kwargs.values() if isinstance(x, logging.Logger) or isinstance(x, MyLogger)
                     ] + [  # # does args have any logger
-                        x
-                        for x in args
-                        if isinstance(x, logging.Logger) or isinstance(x, MyLogger)
+                        x for x in args if isinstance(x, logging.Logger) or isinstance(x, MyLogger)
                     ]
-
 
                     # This tries to see if this is a method in a class that has a logger attribute.
                     if hasattr(first_args, "__dict__"):  # is first argument `self`
                         logger_params = logger_params + [
                             x
                             for x in first_args.__dict__.values()  # does class (dict) members have any logger
-                            if isinstance(x, logging.Logger)
-                            or isinstance(x, MyLogger)
+                            if isinstance(x, logging.Logger) or isinstance(x, MyLogger)
                         ]
-                    
 
                     # Here we make our own logger if no logger was passed.
                     # logger_params is a list of loggers.
@@ -2020,10 +1905,9 @@ def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None
                     # If not and the class has a logger, it will be used.
                     # Otherwise logger_params is empty and BASIC_LOGGER is used.
                     h_logger = next(iter(logger_params), DEFAULT_LOGGER)  # get the next/first/default logger
-                
+
                 else:
                     h_logger = passed_logger  # logger is passed explicitly to the decorator
-
 
                 # We allowed MyLogger() to be passed as a logger.
                 # If it was, we need to get its actual logger here.
@@ -2031,9 +1915,6 @@ def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None
                     logger = h_logger.get_logger(func.__name__)
                 else:
                     logger = h_logger
-
-
-                
 
                 # ----------------- LOGGING PREP -----------------
 
@@ -2050,10 +1931,15 @@ def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None
                 args_dict = {}
                 for key, arg in bound_args.arguments.items():
                     args_dict[key] = arg
-                    
-                printable_args = _get_list_of_reprs_from_dict_like_kwargs(args_dict, check_attributes=check_attributes, attr_sets=attr_sets, added_attribute_names=added_attribute_names, func_name=func_name)
+
+                printable_args = _get_list_of_reprs_from_dict_like_kwargs(
+                    args_dict,
+                    check_attributes=check_attributes,
+                    attr_sets=attr_sets,
+                    added_attribute_names=added_attribute_names,
+                    func_name=func_name,
+                )
                 marked_printable_args = mark_list_of_strings(printable_args)
-                
 
                 logging_string = log_type_delim(" @autolog ") + "\n"
                 logging_string += log_type_delim(f" Function {func_name} ") + "\n"
@@ -2063,8 +1949,6 @@ def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None
 
                 logging_string += args_string
                 logger.debug(format_log(logging_string, frame_info_dict=func_name))
-                
-
 
                 # Type checking
                 for param, arg_value in bound_args.arguments.items():
@@ -2074,10 +1958,10 @@ def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None
                                         Type mismatch for parameter '{param}'. 
                                         Expected {param_type}, got {type(arg_value)}""")
                         if assert_types:
-                            assert param_type == type(arg_value), f"Type mismatch for parameter {param}. Expected {param_type}, got {type(arg_value)}"
+                            assert param_type == type(
+                                arg_value
+                            ), f"Type mismatch for parameter {param}. Expected {param_type}, got {type(arg_value)}"
                             # raise TypeError(f"Type mismatch for parameter {param}. Expected {param_type}, got {type(arg_value)}")
-
-
 
                 # We want it right before the function call, but we want it in a try-block, so it can't mess up the function call.
                 time_right_before_func_call = CURR_TIME_FUNC()
@@ -2085,76 +1969,74 @@ def autolog(_func=None, *, passed_logger: Union[MyLogger, logging.Logger] = None
             except Exception as e:
                 if let_logger_crash_program:
                     raise e
-                
-
-
 
             # ----------------- CALLING THE FUNCTION -----------------
 
             # Here we try to call the passed function. We return it after the logging try block.
             try:
-
                 # WHERE THE FUNC HAPPENS!!!
                 result = func(*args, **kwargs)
-                
+
                 try:
                     time_right_after_func_call = CURR_TIME_FUNC()
                     func_duration = time_right_after_func_call - time_right_before_func_call
 
-                    
                     if LOG_TIME_AUTOLOG and time_log:
-
                         logging_string = log_type_delim(" @time_autolog ") + "\n"
                         logging_string += log_type_delim(f"Function {func_name} ") + "\n"
                         logging_string += log_type_delim(f"Call id: {function_call_id} ") + "\n"
                         logging_string += log_type_delim(f"Function duration: {func_duration:.8f} s") + "\n"
                         logging_string += log_type_delim(f"Returned: {result!r} ") + "\n"
-                        
+
                         logger.debug(format_log(logging_string, func_name))
 
                 except Exception as e:
-                        if let_logger_crash_program:
-                            raise e
-            
-                
+                    if let_logger_crash_program:
+                        raise e
 
                 return result
-            
 
             # The except block for the entire function.
             except Exception as e:
-
                 if log_stack_on_exception:
                     log_stack(logger)
                 logger.exception(f""" @autolog 
                                  Exception raised in {func.__name__}. 
-                                    exception: {str(e)}""")
+                                    exception: {e!s}""")
                 raise e
-            
+
         return wrapper
 
     if _func is None:
         return decorator_log
-    else:
-        return decorator_log(_func)
+    return decorator_log(_func)
 
 
-
-def log_for_class(_cls=None, *, passed_logger: Union[MyLogger, logging.Logger] = None, add_automatic_str_method=True, add_automatic_repr_method=True, add_class_autolog=True):
-
+def log_for_class(
+    _cls=None,
+    *,
+    passed_logger: Union[MyLogger, logging.Logger] = None,
+    add_automatic_str_method=True,
+    add_automatic_repr_method=True,
+    add_class_autolog=True,
+):
     def decorator(cls):
         # Add automatic __str__ method if requested
         if add_automatic_str_method:
+
             def auto_str(self):
                 attrs = vars(self)
                 return f"{cls.__name__}({', '.join(f'{key}={value}' for key, value in attrs.items())})"
+
             cls.__str__ = auto_str
-        
+
         # Add automatic __repr__ method
         if add_automatic_repr_method:
+
             def auto_repr(self):
                 attrs = vars(self)
                 return f"{cls.__name__}({', '.join(f'{key}={value!r}' for key, value in attrs.items())})"
+
             cls.__repr__ = auto_repr
 
         if add_class_autolog:
@@ -2164,14 +2046,13 @@ def log_for_class(_cls=None, *, passed_logger: Union[MyLogger, logging.Logger] =
                     setattr(cls, name, autolog(member, passed_logger=passed_logger))
 
         return cls
-    
 
     if _cls is None:
         # This happens in the general use of the decorator.
         return decorator
-    else:
-        # This happens if you use the function not as a decorator, but as a function. e.g. log_for_class(MyClass)
-        return decorator(_cls) 
+    # This happens if you use the function not as a decorator, but as a function. e.g. log_for_class(MyClass)
+    return decorator(_cls)
+
 
 # Older version of log_for_class.
 # I think creating object from class decorated would this would have type(object) == WrapperClass.
@@ -2200,10 +2081,6 @@ def log_for_class(cls):
 
 
 if __name__ == "__main__":
-
-
-
-
     MY_LOGGER = logging.getLogger("whatever_name_you_want")
     MY_LOGGER.setLevel(logging.DEBUG)
 
@@ -2232,8 +2109,6 @@ if __name__ == "__main__":
     # stream_handler.setFormatter(formatter)
     # MY_LOGGER.addHandler(stream_handler)
 
-
-
     # Testing logger for class
 
     @log_for_class(passed_logger=MY_LOGGER)
@@ -2241,20 +2116,17 @@ if __name__ == "__main__":
         def __init__(self, x: int, y: str):
             self.x = x
             self.y = y
-        
+
         def add(self, z: int) -> int:
             return self.x + z
-        
+
         def concat(self, s: str) -> str:
             return self.y + s
-    
+
     obj = MyClass(5, "Hello")
     print(obj.add(3))
     print(obj.concat(" World"))
     print(obj)
-
-
-
 
     # Testing logger in a class without log_for_class
 
@@ -2262,45 +2134,39 @@ if __name__ == "__main__":
         def __init__(self, x: int, y: str):
             self.x = x
             self.y = y
-        
+
         @autolog(passed_logger=MY_LOGGER)
         def add(self, z: int) -> int:
             return self.x + z
-        
+
         @autolog(passed_logger=MY_LOGGER)
         def concat(self, s: str) -> str:
             return self.y + s
-    
+
     obj = MyClass_2(5, "Hello")
     print(obj.add(3))
     print(obj.concat(" World"))
     print(obj)
-    
 
-    
     # actual logger is passed
 
     @autolog(passed_logger=MY_LOGGER)
     def sum(a, b=10):
         return a + b
+
     sum(10)
 
-    
-    
     # MY_LOGGER is passed as an argument to the decorated function
     @autolog
     def foo(a, b, logger):
         pass
 
     @autolog
-    def bar(a, b=10, logger=None): # Named parameter
+    def bar(a, b=10, logger=None):  # Named parameter
         pass
 
     foo(10, 20, MY_LOGGER)
     bar(10, b=20, logger=MY_LOGGER)
-
-
-
 
     # logger is the classes attribute
 
@@ -2309,60 +2175,33 @@ if __name__ == "__main__":
             self.lg = MY_LOGGER
 
         @autolog
-        def sum(self, a: int, b: int =10):
+        def sum(self, a: int, b: int = 10):
             hejhoj = 5
             log_locals(MY_LOGGER)
             return a + b
 
     Foo(MY_LOGGER).sum(10, b=20)
 
-
-
     inp = input("Enter 'c' to close file_handler. Anything else to continue.")
 
     if inp == "c":
         handlers.close()
 
-
     inp = input("Enter 'c' to crash due to type mismatch. Anything else to continue.")
 
     if inp == "c":
-
         # Testing type assertion
         @autolog(passed_logger=MY_LOGGER)
         def sum(a: int, b=10):
-            return a+b
+            return a + b
+
         sum(1.25, 20)
 
     input("Press enter to continue.")
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     input("Enter 'D' to test the default logger also:")
 
-
     # Testing DEFAULT_LOGGER:
-
 
     # Create a file handler
     current_time = datetime.datetime.now()
@@ -2371,7 +2210,7 @@ if __name__ == "__main__":
     file_handler.setLevel(logging.DEBUG)
 
     # Create a formatter and set it for the file handler
-    formatter = logging.Formatter('@log %(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    formatter = logging.Formatter("@log %(asctime)s - %(name)s - %(levelname)s - %(message)s")
     file_handler.setFormatter(formatter)
 
     # Add the file handler to the logger
@@ -2383,8 +2222,6 @@ if __name__ == "__main__":
     stream_handler.setFormatter(formatter)
     DEFAULT_LOGGER.addHandler(stream_handler)
 
-
-
     # Testing logger for class
 
     @log_for_class
@@ -2392,38 +2229,34 @@ if __name__ == "__main__":
         def __init__(self, x: int, y: str):
             self.x = x
             self.y = y
-        
+
         def add(self, z: int) -> int:
             return self.x + z
-        
+
         def concat(self, s: str) -> str:
             return self.y + s
-    
+
     obj = MyClass_3(5, "Hello")
     print(obj.add(3))
     print(obj.concat(" World"))
     print(obj)
-    
-
-
 
     # no logger is passed
 
     @autolog
     def sum(a, b=10):
-        return a+b
+        return a + b
+
     sum(10, 20)
-
-
 
     # logger class is passed
 
     @autolog(passed_logger=MyLogger())
     def sum(a, b=10):
         return a + b
+
     sum(10)
 
-    
     # actual logger is passed
 
     lg = MyLogger().get_logger()
@@ -2431,24 +2264,20 @@ if __name__ == "__main__":
     @autolog(passed_logger=lg)
     def sum(a, b=10):
         return a + b
+
     sum(10)
 
-    
-    
     # logger is passed as an argument to the decorated function
     @autolog
     def foo(a, b, logger):
         pass
 
     @autolog
-    def bar(a, b=10, logger=None): # Named parameter
+    def bar(a, b=10, logger=None):  # Named parameter
         pass
 
     foo(10, 20, MyLogger())  # OR foo(10, 20, MyLogger().get_logger())
     bar(10, b=20, logger=MyLogger())  # OR bar(10, b=20, logger=MyLogger().get_logger())
-
-
-
 
     # logger is the classes attribute
 
@@ -2457,29 +2286,23 @@ if __name__ == "__main__":
             self.lg = logger
 
         @autolog
-        def sum(self, a: int, b: int =10):
+        def sum(self, a: int, b: int = 10):
             hejhoj = 5
             log_locals(DEFAULT_LOGGER)
             return a + b
 
     Foo(MyLogger()).sum(10, b=20)  # OR Foo(MyLogger().get_logger()).sum(10, b=20)
 
-
-
     input("Enter 'c' to close file_handler. Anything else to continue (to the crash).")
 
     if input() == "c":
         file_handler.close()
 
-
     # Testing type assertion
     @autolog
     def sum(a: int, b=10):
-        return a+b
+        return a + b
+
     sum(1.25, 20)
 
     input()
-
-
-
-

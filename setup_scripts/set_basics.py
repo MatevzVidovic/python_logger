@@ -1,20 +1,16 @@
-
-
 # This scripts gets path to a .py file
-# and adds autolog to each fn, 
+# and adds autolog to each fn,
 # log_stack to each fn body's except condition
 # log_locals to before each return statement.
 
 
 # It also goes and removes all such lines, given --rem
 
-# You have to already have the pylog preamble addd manually 
+# You have to already have the pylog preamble addd manually
 # (they change too often and can have lines switched and such,
-#  so we can't check it's not there, and threfore can't ad it 
+#  so we can't check it's not there, and threfore can't ad it
 # automatically because we would keep adding it on all runs)
 # It needs to make MY_LOGGER available in the file.
-
-
 
 
 # python3 -m python_logger.setup_scripts.set_basics sysrun/bashpy_boilerplate/diplomska_boilerplate.py
@@ -23,17 +19,11 @@
 import argparse
 from pathlib import Path
 
-
-
-
 parser = argparse.ArgumentParser()
-parser.add_argument("path_to_file", type=str) #, required=True)
+parser.add_argument("path_to_file", type=str)  # , required=True)
 parser.add_argument("--rem", action="store_true", default=False, help="remove all such things from the file.")
 
 args = parser.parse_args()
-
-
-
 
 
 DEBUG = False
@@ -41,7 +31,6 @@ DEBUG_BLOCK = 13
 
 
 def main():
-
     path = Path(args.path_to_file)
     if not path.is_dir():
         if args.rem:
@@ -59,29 +48,24 @@ def main():
 
 
 def get_lines(path_to_file):
-
     if not path_to_file.exists():
         raise FileNotFoundError(f"File {path_to_file} does not exist.")
     if not path_to_file.is_file():
         raise ValueError(f"Path {path_to_file} is not a file.")
     if not path_to_file.suffix == ".py":
         raise ValueError(f"Path {path_to_file} is not a .py file.")
-    
 
     with open(path_to_file, "r") as f:
         content = f.read()
         lines = content.split("\n")
-    
+
     return lines
 
 
 def remove(path_to_file):
-
     print("Removing all autolog and log_locals lines from the file.")
 
-
     lines = get_lines(path_to_file)
-
 
     # remove autologs
     lines = [line for line in lines if not line.strip().startswith("@py_log.autolog(")]
@@ -101,21 +85,14 @@ def remove(path_to_file):
         f.write(full_file)
 
 
-
-        
-
 def add(path_to_file):
-        
     print("Adding autolog, log_stack and log_locals to the file.")
-    
-    lines = get_lines(path_to_file)
 
+    lines = get_lines(path_to_file)
 
     if DEBUG:
         for i, line in enumerate(lines):
             print(f"{i}: {line}")
-
-
 
     # build the fn blocks (including the decorator of the fn)
     # A problem we have is, that fns can have fn defs nested in them (fns on the fly)
@@ -138,8 +115,8 @@ def add(path_to_file):
         Returns the line_ix after the block of code. So indexing later should be easy.
         """
         line_striped = lines[line_ix].strip()
-        if (line_striped.startswith("@") or line_striped.startswith("def ")):
-            # If we are already at a decorator or a function definition, 
+        if line_striped.startswith("@") or line_striped.startswith("def "):
+            # If we are already at a decorator or a function definition,
             # we don't need to handle this.
             return line_ix
 
@@ -152,13 +129,11 @@ def add(path_to_file):
                 return curr_line_ix
             curr_line_ix += 1
         return curr_line_ix
-    
 
     def handle_fn_def(lines, line_ix):
         """
         Juast handle the decorators and defs.
         """
-
 
         curr_line_ix = line_ix
         while curr_line_ix < len(lines):
@@ -166,7 +141,7 @@ def add(path_to_file):
             if not (line_striped.startswith("@") or line_striped.startswith("def ")):
                 # We reached a line that is not a decorator or a function definition, stop here.
                 return curr_line_ix
-            
+
             curr_line_ix += 1
         return curr_line_ix
 
@@ -175,7 +150,7 @@ def add(path_to_file):
         Handle a block of code that is a function.
         Ignore nested fns for now.
         We simply go for as long as the indentation is the same as the fn indentation.
-        
+
         Returns the line_ix after the fn stop. So indexing later should be easy.
         """
         curr_line_ix = line_ix
@@ -188,25 +163,25 @@ def add(path_to_file):
             if ind < indentation:
                 # We reached a line with less indentation than the fn indentation, stop here.
                 return curr_line_ix
-            
+
             curr_line_ix += 1
         return curr_line_ix
-    
-    def handle_fn(lines, line_ix):
 
+    def handle_fn(lines, line_ix):
         # First handle decorators and def
         def_new_line_ix = handle_fn_def(lines, line_ix)
 
         # Then handle the body.
         # ind = len(lines[def_new_line_ix]) - len(lines[def_new_line_ix].lstrip()) # if empty line after def, this will be 0 and cause a bug.
-        last_def_line_ix = lines[def_new_line_ix-1]
-        def_line_ind = len(last_def_line_ix) - len(last_def_line_ix.lstrip()) # So rather get the def ind, and add 1 as the limit of the inner block ind.
-        body_new_line_ix = handle_fn_body(lines, def_new_line_ix, def_line_ind+1) # +1 because we want to include all body lines, which are defined as being indented at least one more than the def line.
-        
+        last_def_line_ix = lines[def_new_line_ix - 1]
+        def_line_ind = len(last_def_line_ix) - len(
+            last_def_line_ix.lstrip()
+        )  # So rather get the def ind, and add 1 as the limit of the inner block ind.
+        body_new_line_ix = handle_fn_body(
+            lines, def_new_line_ix, def_line_ind + 1
+        )  # +1 because we want to include all body lines, which are defined as being indented at least one more than the def line.
+
         return def_new_line_ix, body_new_line_ix
-    
-
-
 
     code_block_ixs = []
     line_ix = 0
@@ -214,7 +189,7 @@ def add(path_to_file):
         if DEBUG:
             print(line_ix)
         new_line_ix = handle_non_fn_code_block(lines, line_ix)
-        if new_line_ix != line_ix: # this will happen if no regular code block was found (we are at th start of an fn).
+        if new_line_ix != line_ix:  # this will happen if no regular code block was found (we are at th start of an fn).
             # We found a block of code that is not a function definition.
             code_block_ixs.append((line_ix, new_line_ix, "not_fn"))
             line_ix = new_line_ix
@@ -225,12 +200,8 @@ def add(path_to_file):
         code_block_ixs.append((def_new_line_ix, body_new_line_ix, "body_fn"))
         line_ix = body_new_line_ix
 
-
-
-    
     code_blocks = []
     for start, end, block_type in code_block_ixs:
-
         block_lines = lines[start:end].copy()
         block_text = "\n".join(block_lines)
 
@@ -239,18 +210,16 @@ def add(path_to_file):
             for i in range(start, end):
                 print(f"{i}: {lines[i]}")
 
-            
             print(f"Block lines: {block_lines}")
-
 
         def get_leading_whitespace(line):
             """
             Get the leading whitespace of a line.
             """
             def_indent = len(line) - len(line.lstrip())
-            indent_text = line[:def_indent] # get the leading whitespace.
+            indent_text = line[:def_indent]  # get the leading whitespace.
             return indent_text
-        
+
         def get_first_nonempty_line_ix(block_lines):
             """
             Get the first non-empty line from the lines starting at start_ix.
@@ -259,7 +228,6 @@ def add(path_to_file):
                 if block_lines[i]:
                     return i
             return None
-        
 
         if block_type == "not_fn":
             # Just add the block as is.
@@ -272,17 +240,16 @@ def add(path_to_file):
             # so that we autolog the actual fn, not the encompasing decorator
             # (decorators are just syntactic sugar for nesting a function inside the decorator function).
 
-            if not "@py_log.autolog(passed_logger=MY_LOGGER)" in block_text:
+            if "@py_log.autolog(passed_logger=MY_LOGGER)" not in block_text:
                 # Add autolog to the def line
-                block_lines.insert(-1, f"{get_leading_whitespace(block_lines[-1])}@py_log.autolog(passed_logger=MY_LOGGER)")
+                block_lines.insert(
+                    -1, f"{get_leading_whitespace(block_lines[-1])}@py_log.autolog(passed_logger=MY_LOGGER)"
+                )
             code_blocks.append(block_lines)
 
-
-
         elif block_type == "body_fn":
-
             # If not ending in except: log_stack, we encompass the whole block in a try block, and the final except block.
-            if not "py_log.log_stack(MY_LOGGER)" in block_text:
+            if "py_log.log_stack(MY_LOGGER)" not in block_text:
                 line_ix = get_first_nonempty_line_ix(block_lines)
                 indent_whitespace = get_leading_whitespace(block_lines[line_ix])
                 # indent all body lines by 4 spaces
@@ -290,36 +257,36 @@ def add(path_to_file):
                 # add try:
                 block_lines.insert(0, f"{indent_whitespace}try:")
                 # add except Exception as e: py_log.log_stack(MY_LOGGER) raise e
-                block_lines.extend([f"{indent_whitespace}except Exception as e:",
-                                    f"{indent_whitespace}    py_log.log_stack(MY_LOGGER)",
-                                    f"{indent_whitespace}    raise e"])
-            
+                block_lines.extend(
+                    [
+                        f"{indent_whitespace}except Exception as e:",
+                        f"{indent_whitespace}    py_log.log_stack(MY_LOGGER)",
+                        f"{indent_whitespace}    raise e",
+                    ]
+                )
+
             # in front of all returns, we add log_locals.
-            for i in range(len(block_lines)-1, -1, -1):
+            for i in range(len(block_lines) - 1, -1, -1):
                 # we go in reverse so we can easily insert and not have other return ixes change.
                 line = block_lines[i]
                 if line.strip().startswith("return "):
                     # Add log_locals before return statement
                     block_lines.insert(i, f"{get_leading_whitespace(line)}py_log.log_locals(MY_LOGGER)")
 
-
             # Add the body of the fn.
             code_blocks.append(block_lines)
         else:
             raise ValueError(f"Unknown block type: {block_type}")
 
-
     if DEBUG:
-        for i, block in enumerate(code_blocks):              
-
+        for i, block in enumerate(code_blocks):
             if False:
                 if i > 4:
                     break
 
-            print(10*"\n" + f"Block {i}:\n")
+            print(10 * "\n" + f"Block {i}:\n")
             for line in block:
                 print(line)
-    
 
     full_file = ""
     for block in code_blocks:

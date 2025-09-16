@@ -1,0 +1,92 @@
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "python-logger"
+version = "0.1.0"
+description = "Comprehensive logging library for Python with debugging features"
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+packages = [{include = "*", from = "."}]
+
+[tool.poetry.dependencies]
+python = "^3.8"
+flask = "^3.0.3"
+flask-cors = "^5.0.0"
+
+[tool.poetry.group.dev.dependencies]
+ruff = "^0.7.4"
+mypy = "^1.13.0"
+types-flask = "^1.1.6"
+
+[tool.ruff]
+# Ruff configuration for Python Logger project
+line-length = 120
+target-version = "py38"
+
+# Include/exclude patterns
+include = ["*.py"]
+exclude = [
+    ".git",
+    "__pycache__",
+    "*.egg-info",
+    ".venv",
+    "venv",
+    "logs",
+    "react_viewer/log_frontend",
+    "docs",
+    "000temp_out.py",
+]
+
+[tool.ruff.lint]
+# Enable various rule sets
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "B",     # flake8-bugbear
+    "I",     # isort
+    "N",     # pep8-naming
+    "UP",    # pyupgrade
+    "A",     # flake8-builtins
+    "C4",    # flake8-comprehensions
+    "DTZ",   # flake8-datetimez
+    "ISC",   # flake8-implicit-str-concat
+    "RET",   # flake8-return
+    "SIM",   # flake8-simplify
+    "PTH",   # flake8-use-pathlib
+    "ERA",   # eradicate (commented out code)
+    "PL",    # pylint
+    "RUF",   # ruff-specific rules
+]
+
+ignore = [
+    "PLR0913", # Too many arguments
+    "PLR0912", # Too many branches
+    "PLR0915", # Too many statements
+    "B008",   # Do not perform function calls in argument defaults
+    "N802",   # Function name should be lowercase (conflicts with MY_LOGGER pattern)
+    "N806",   # Variable should be lowercase (conflicts with constants)
+    "A003",   # Shadowing builtin (we use 'type' parameter)
+    "RET504", # Unnecessary assignment before return
+    "SIM108", # Use ternary operator (sometimes less readable)
+    "UP015",  # Redundant open modes
+    "ISC001", # Conflicts with formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Ignore specific rules in specific files
+"log_helper.py" = ["PLR0904", "PLR2004", "C901"]  # Too many public methods, magic values, complexity
+"setup_scripts/set_basics.py" = ["S602"]  # Shell usage in subprocess
+"viewer.py" = ["S605"]  # Starting process with shell=True
+
+[tool.ruff.lint.isort]
+# Sort imports
+known-first-party = ["python_logger"]
+
+[tool.ruff.format]
+# Formatting options (if using ruff format instead of black)
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
